@@ -8,3 +8,7 @@ if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
 const client = postgres(DATABASE_URL);
 
 export const db = drizzle(client, { schema });
+
+export type Database = typeof db;
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type Executor = Database | Transaction;
