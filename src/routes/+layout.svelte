@@ -10,6 +10,4 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<main class="flex min-h-screen items-center justify-center bg-base-200 p-4">
-	{@render children()}
-</main>
+{@render children()}
