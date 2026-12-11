@@ -52,7 +52,7 @@
 		{#each ledgers as ledger (ledger.id)}
 			<li>
 				<a
-					href={resolve(`/(app)/ledgers/${ledger.id}`)}
+					href={resolve('/(app)/ledgers/[id]', { id: ledger.id })}
 					class={[
 						'is-drawer-close:tooltip is-drawer-close:tooltip-right',
 						page.params.id === ledger.id && 'menu-active'
@@ -62,7 +62,7 @@
 					oncontextmenu={(event) => onledgercontextmenu(event, ledger)}
 				>
 					<span
-						class="flex size-5 shrink-0 items-center justify-center rounded bg-base-300 text-xs text-base-content font-semibold"
+						class="flex size-5 shrink-0 items-center justify-center rounded bg-base-300 text-xs font-semibold text-base-content"
 					>
 						{ledger.name.charAt(0).toUpperCase()}
 					</span>
