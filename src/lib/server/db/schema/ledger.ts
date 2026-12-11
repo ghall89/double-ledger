@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+	type AnyPgColumn,
 	check,
 	date,
 	foreignKey,
@@ -13,6 +14,7 @@ import {
 	unique,
 	uuid
 } from 'drizzle-orm/pg-core';
+import { accountTypes, type AccountType } from '../../../accounts';
 import { user } from './auth';
 
 const timestamps = {
@@ -23,8 +25,7 @@ const timestamps = {
 		.notNull()
 };
 
-export const accountTypes = ['asset', 'liability', 'equity', 'income', 'expense'] as const;
-export type AccountType = (typeof accountTypes)[number];
+export { accountTypes, type AccountType };
 
 export const accountType = pgEnum('account_type', accountTypes);
 
@@ -90,10 +91,15 @@ export const journalEntry = pgTable(
 		description: text('description').notNull(),
 		reference: text('reference'),
 		createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
+		replacesId: uuid('replaces_id').references((): AnyPgColumn => journalEntry.id, {
+			onDelete: 'set null'
+		}),
+		voidedAt: timestamp('voided_at', { withTimezone: true }),
 		...timestamps
 	},
 	(t) => [
 		unique('journal_entry_id_owner_uq').on(t.id, t.ownerId),
+		index('journal_entry_replaces_id_idx').on(t.replacesId),
 		foreignKey({
 			name: 'journal_entry_ledger_fk',
 			columns: [t.ledgerId, t.ownerId],

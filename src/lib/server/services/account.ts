@@ -11,6 +11,8 @@ export type UpdateAccountInput = Partial<
 	Pick<NewLedgerAccount, 'name' | 'code' | 'description' | 'parentId'>
 >;
 
+export type LedgerAccountWithBalance = LedgerAccount & { balance: string };
+
 export class AccountService extends BaseService {
 	private readonly ledgers = new LedgerRepository(this.db);
 	private readonly accounts = new LedgerAccountRepository(this.db);
@@ -22,6 +24,16 @@ export class AccountService extends BaseService {
 	): Promise<LedgerAccount[]> {
 		this.assertFound(await this.ledgers.findById(ownerId, ledgerId), 'Ledger');
 		return this.accounts.listByLedger(ownerId, ledgerId, options);
+	}
+
+	async listWithBalances(
+		ownerId: string,
+		ledgerId: string,
+		options?: { includeArchived?: boolean }
+	): Promise<LedgerAccountWithBalance[]> {
+		const accounts = await this.list(ownerId, ledgerId, options);
+		const balances = await this.accounts.balancesByLedger(ownerId, ledgerId);
+		return accounts.map((account) => ({ ...account, balance: balances.get(account.id) ?? '0' }));
 	}
 
 	async get(ownerId: string, id: string): Promise<LedgerAccount> {
