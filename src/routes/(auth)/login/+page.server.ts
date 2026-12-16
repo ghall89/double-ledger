@@ -107,7 +107,7 @@ export const actions: Actions = {
 						email: 'An account with this email already exists'
 					});
 				}
-				return failure('signup', values, {}, error.message || 'Sign up failed');
+				return failure('signup', values, {}, 'Sign up failed, try again');
 			}
 			console.error(error);
 			return failure('signup', values, {}, 'Something went wrong, try again', 500);

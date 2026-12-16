@@ -75,6 +75,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,4})?$/;
 const MAX_REFERENCE = 50;
 const MAX_MEMO = 200;
+const MAX_LINES = 100;
 
 const readEntryForm = (data: FormData): EntryFormValues => {
 	const accountIds = texts(data, 'accountId');
@@ -130,6 +131,15 @@ const toEntryInput = (values: EntryFormValues): PostEntryInput => ({
 });
 
 const entryFailure = (status: number, body: EntryFormFailure) => fail(status, body);
+
+const tooManyLines = (values: EntryFormValues) =>
+	values.lines.length > MAX_LINES
+		? entryFailure(400, {
+				values,
+				errors: {},
+				message: `An entry can have at most ${MAX_LINES} lines`
+			})
+		: undefined;
 
 const saveEntry = async (values: EntryFormValues, save: () => Promise<{ id: string }>) => {
 	try {
@@ -202,6 +212,9 @@ export const actions: Actions = {
 		const values = readAccountForm(await request.formData());
 		const errors = validateAccount(values, true);
 		if (Object.keys(errors).length) return accountFailure(400, { values, errors });
+		if (!UUID_PATTERN.test(params.id)) {
+			return accountFailure(404, { values, errors: {}, message: 'Ledger not found' });
+		}
 
 		return saveAccount(values, () =>
 			accountService.create(user.id, params.id, {
@@ -238,8 +251,13 @@ export const actions: Actions = {
 	postEntry: async ({ request, locals, params }) => {
 		const user = requireUser(locals);
 		const values = readEntryForm(await request.formData());
+		const linesFailure = tooManyLines(values);
+		if (linesFailure) return linesFailure;
 		const errors = validateEntry(values);
 		if (Object.keys(errors).length) return entryFailure(400, { values, errors });
+		if (!UUID_PATTERN.test(params.id)) {
+			return entryFailure(404, { values, errors: {}, message: 'Ledger not found' });
+		}
 
 		return saveEntry(values, () => journalService.post(user.id, params.id, toEntryInput(values)));
 	},
@@ -249,6 +267,8 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const id = text(data, 'id');
 		const values = readEntryForm(data);
+		const linesFailure = tooManyLines(values);
+		if (linesFailure) return linesFailure;
 		const errors = validateEntry(values);
 		if (Object.keys(errors).length) return entryFailure(400, { values, errors });
 		if (!UUID_PATTERN.test(id)) {

@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { ledgerService, NotFoundError } from '#lib/server/services/index.ts';
 import { DEFAULT_CURRENCY, isCurrency } from '#lib/currencies.ts';
 import type { LedgerFormErrors, LedgerFormFailure, LedgerFormValues } from '#lib/types.ts';
+import { UUID_PATTERN } from '#lib/server/forms.ts';
 
 const MAX_NAME = 100;
 const MAX_DESCRIPTION = 500;
@@ -65,6 +66,9 @@ export const actions: Actions = {
 
 		const errors = validate(values);
 		if (Object.keys(errors).length) return failure(400, { values, errors });
+		if (!UUID_PATTERN.test(id)) {
+			return failure(404, { values, errors: {}, message: 'Ledger not found' });
+		}
 
 		try {
 			await ledgerService.update(user.id, id, toInput(values));
